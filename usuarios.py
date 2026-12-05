@@ -1,11 +1,10 @@
 import csv
 import pwinput
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Dict, List, Optional, Tuple
 
 
 RUTA_USUARIOS = Path(__file__).with_name("usuarios_simulados.csv")
-RUTA_CSV = Union[str, Path]
 REGLAS_CONTRASENA = (
     ("tener al menos 8 caracteres", lambda contrasena: len(contrasena) >= 8),
     ("incluir una letra mayúscula", lambda contrasena: any(c.isupper() for c in contrasena)),
@@ -29,12 +28,11 @@ def validar_contrasena(contrasena: str) -> Tuple[bool, List[str]]:
     return not incumplidas, incumplidas
 
 
-def _leer_usuarios(ruta_csv: RUTA_CSV) -> Dict[str, str]:
-    ruta = Path(ruta_csv)
-    if not ruta.exists() or ruta.stat().st_size == 0:
+def _leer_usuarios(ruta_csv: Path) -> Dict[str, str]:
+    if not ruta_csv.exists() or ruta_csv.stat().st_size == 0:
         return {}
 
-    with ruta.open("r", newline="", encoding="utf-8-sig") as archivo:
+    with ruta_csv.open("r", newline="", encoding="utf-8-sig") as archivo:
         lector = csv.DictReader(archivo)
         return {
             fila["username"]: fila["password_simulada"]
@@ -42,10 +40,9 @@ def _leer_usuarios(ruta_csv: RUTA_CSV) -> Dict[str, str]:
         }
 
 
-def _guardar_usuario(ruta_csv: RUTA_CSV, username: str, contrasena: str) -> None:
-    ruta = Path(ruta_csv)
-    escribir_encabezado = not ruta.exists() or ruta.stat().st_size == 0
-    with ruta.open("a", newline="", encoding="utf-8") as archivo:
+def _guardar_usuario(ruta_csv: Path, username: str, contrasena: str) -> None:
+    escribir_encabezado = not ruta_csv.exists() or ruta_csv.stat().st_size == 0
+    with ruta_csv.open("a", newline="", encoding="utf-8") as archivo:
         escritor = csv.DictWriter(
             archivo,
             fieldnames=("username", "password_simulada"),
@@ -57,7 +54,7 @@ def _guardar_usuario(ruta_csv: RUTA_CSV, username: str, contrasena: str) -> None
         )
 
 
-def iniciar_sesion(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
+def iniciar_sesion(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
     """Solicita credenciales y permite reintentar o regresar al menú de acceso."""
     while True:
         limpiar_pantalla()
@@ -81,7 +78,7 @@ def iniciar_sesion(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
             print("Opción inválida. Elige 1 o 2.")
 
 
-def registrar_usuario(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> str:
+def registrar_usuario(ruta_csv: Path = RUTA_USUARIOS) -> str:
     """Registra un usuario con contraseña validada y lo autentica automáticamente."""
     limpiar_pantalla()
     while True:
@@ -103,7 +100,8 @@ def registrar_usuario(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> str:
             "Tu contraseña no cumple con "
             + ", ".join(incumplidas)
             + ". Para hacerla más robusta, usa al menos 8 caracteres e "
-            "incluye mayúsculas, minúsculas y números."
+            "incluye mayúsculas, minúsculas, números y símbolos como "
+            "!@#$%&*?."
         )
 
     _guardar_usuario(ruta_csv, username, contrasena)
@@ -111,7 +109,7 @@ def registrar_usuario(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> str:
     return username
 
 
-def menu_acceso(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
+def menu_acceso(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
     """Muestra el menú pre-login y devuelve el usuario al entrar al menú principal.
 
     Devuelve None si la persona decide salir.
@@ -134,3 +132,4 @@ def menu_acceso(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
             return None
         else:
             print("Opción inválida. Elige 1, 2 o 3.")
+            input("Presiona Enter para volver al menú.")
