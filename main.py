@@ -6,6 +6,7 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
+from base_datos import guardar_consulta_en_base, inicializar_base_datos
 from usuarios import menu_acceso, limpiar_pantalla
 
 load_dotenv(Path(__file__).with_name(".env"), override=True)
@@ -55,6 +56,15 @@ def consultar_clima(usuario_actual):
                                        "Humedad_Porcentaje", "Viento_kmh"])
                 escritor.writerow([usuario_actual, datos["name"], fecha,
                                    temperatura, descripcion, humedad, viento])
+            guardar_consulta_en_base(
+                usuario_actual,
+                datos["name"],
+                fecha,
+                temperatura,
+                descripcion,
+                humedad,
+                viento,
+            )
             print("Consulta guardada.")
         except OSError:
             print("No se pudo guardar el historial.")
@@ -232,6 +242,7 @@ def menu_principal(usuario_actual):
 
 
 def iniciar_app():
+    inicializar_base_datos()
     while True:
         usuario_logueado = menu_acceso()
 
