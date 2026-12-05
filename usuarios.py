@@ -1,5 +1,5 @@
 import csv
-import getpass
+import pwinput
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -13,6 +13,10 @@ REGLAS_CONTRASENA = (
     ("incluir un símbolo especial", lambda contrasena: any(c in "!@#$%&*?" for c in contrasena)),
     ("incluir un número", lambda contrasena: any(c.isdigit() for c in contrasena)),
 )
+
+
+def limpiar_pantalla() -> None:
+    print("\033[2J\033[H", end="")
 
 
 def validar_contrasena(contrasena: str) -> Tuple[bool, List[str]]:
@@ -32,17 +36,9 @@ def _leer_usuarios(ruta_csv: RUTA_CSV) -> Dict[str, str]:
 
     with ruta.open("r", newline="", encoding="utf-8-sig") as archivo:
         lector = csv.DictReader(archivo)
-        columnas_requeridas = {"username", "password_simulada"}
-        if lector.fieldnames is None or not columnas_requeridas.issubset(lector.fieldnames):
-            raise ValueError(
-                "El CSV de usuarios debe incluir las columnas "
-                "'username' y 'password_simulada'."
-            )
         return {
             fila["username"]: fila["password_simulada"]
             for fila in lector
-            if fila.get("username") is not None
-            and fila.get("password_simulada") is not None
         }
 
 
@@ -64,8 +60,9 @@ def _guardar_usuario(ruta_csv: RUTA_CSV, username: str, contrasena: str) -> None
 def iniciar_sesion(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
     """Solicita credenciales y permite reintentar o regresar al menú de acceso."""
     while True:
+        limpiar_pantalla()
         username = input("Nombre de usuario: ").strip()
-        contrasena = getpass.getpass("Contraseña: ")
+        contrasena = pwinput.pwinput("Ingrese su contraseña: ", mask="*")
         usuarios = _leer_usuarios(ruta_csv)
 
         if usuarios.get(username) == contrasena:
@@ -86,6 +83,7 @@ def iniciar_sesion(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
 
 def registrar_usuario(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> str:
     """Registra un usuario con contraseña validada y lo autentica automáticamente."""
+    limpiar_pantalla()
     while True:
         username = input("Nuevo nombre de usuario: ").strip()
         if not username:
@@ -97,7 +95,7 @@ def registrar_usuario(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> str:
         break
 
     while True:
-        contrasena = getpass.getpass("Nueva contraseña: ")
+        contrasena = pwinput.pwinput("Nueva contraseña: ", mask="*")
         es_valida, incumplidas = validar_contrasena(contrasena)
         if es_valida:
             break
@@ -119,6 +117,7 @@ def menu_acceso(ruta_csv: RUTA_CSV = RUTA_USUARIOS) -> Optional[str]:
     Devuelve None si la persona decide salir.
     """
     while True:
+        limpiar_pantalla()
         print("\n=== Menú de acceso ===")
         print("1. Iniciar sesión")
         print("2. Registrar nuevo usuario")
