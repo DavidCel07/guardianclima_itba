@@ -51,7 +51,7 @@ def consultar_clima(usuario_actual):
             with open("historial_global.csv", "a", newline="") as archivo:
                 escritor = csv.writer(archivo)
                 if nuevo:
-                    escritor.writerow(["NombreDeUsuario", "Ciudad", "FechaHora",
+                    escritor.writerow(["NombreDeUsuario", "Ciudad", "Fecha_Hora",
                                        "Temperatura_C", "Condicion_Clima",
                                        "Humedad_Porcentaje", "Viento_kmh"])
                 escritor.writerow([usuario_actual, datos["name"], fecha,
