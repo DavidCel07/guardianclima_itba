@@ -29,6 +29,7 @@ def obtener_clima_ciudad_owm(ciudad, api_key):
     return None
 
 
+
 def consultar_clima(usuario_actual):
     ciudad = input("Ciudad: ").strip()
     datos = obtener_clima_ciudad_owm(ciudad, os.getenv("OPENWEATHER_API_KEY"))
@@ -58,6 +59,8 @@ def consultar_clima(usuario_actual):
         except OSError:
             print("No se pudo guardar el historial.")
 
+
+
 def ver_historial_personal(usuario_actual):
     archivo_csv = "historial_global.csv"
     ciudad = input("Ingresá el nombre de la ciudad que querés consultar: ").strip()
@@ -77,7 +80,7 @@ def ver_historial_personal(usuario_actual):
                     if encontradas == 0:
                         print(f"\n--- Historial de {usuario_actual} en {ciudad} ---")
                     encontradas += 1
-                    print(f"{fila['Fecha_Hora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
+                    print(f"{fila['FechaHora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
 
     except FileNotFoundError:
         print("\nTodavía no se registraron consultas.")
@@ -145,7 +148,40 @@ def obtener_consejo_ia(usuario_actual):
 
 
 def mostrar_acerca_de():
-    print("\nPendiente")
+    print("\n=== Acerca de GuardianClima ITBA ===")
+    print("GuardianClima ITBA es una aplicación de consola desarrollada en Python para consultar el clima en tiempo real, llevar un registro histórico de búsquedas, analizar estadísticas globales de uso y recibir recomendaciones de vestimenta personalizadas mediante Inteligencia Artificial.")
+
+    print("\n--- Guía de uso ---")
+    print("Menú de Acceso:")
+    print("- Permite iniciar sesión con una cuenta existente, registrar un usuario nuevo o salir de la aplicación.")
+    print("Menú Principal:")
+    print("- Opción 1 (Consultar clima): ingresas una ciudad, la temperatura, sensación térmica, humedad y viento, y se guarda en el historial.")
+    print("- Opción 2 (Historial personal): buscás tus propias consultas anteriores filtrando por el nombre de una ciudad.")
+    print("- Opción 3 (Estadísticas globales): muestra el total de búsquedas de todos los usuarios, la ciudad más consultada y la temperatura promedio.")
+    print("- Opción 4 (Consejo IA): genera una recomendación práctica sobre cómo vestirse según las condiciones climáticas del día.")
+    print("- Opción 5 (Acerca de...): muestra esta guía e información del sistema.")
+    print("- Opción 6 (Cerrar sesión): vuelve al Menú de Acceso.")
+
+    print("\n--- Funcionamiento interno ---")
+    print(" 1. Usuarios y seguridad:")
+    print("Al registrar una cuenta se verifica que el usuario no exista y que la contraseña tenga al menos 8 caracteres, mayúsculas, minúsculas, números y símbolos. Los datos se guardan en 'usuarios_simulados.csv' en texto como simulación.") 
+    print("En un entorno real, las contraseñas nunca se almacenan visibles: se protegen con funciones de hashing como bcrypt.")
+    print(" 2. Clima e historial:")
+    print("La app consulta la API de OpenWeatherMap, extrae las condiciones climáticas y los agrega al archivo 'historial_global.csv'.")
+    print(" 3. Estadísticas y gráficos:")
+    print("Se utiliza 'historial_global.csv' para calcular métricas y dejar la base estructurada lista para su análisis en Excel.")
+    print(" 4. Interacción con IA:")
+    print("Se envían los datos meteorológicos de la consulta a una API de IA generativa para obtener el consejo.")
+
+    print("\n--- Equipo de desarrollo ---")
+    print("Grupo: [Nombre del Grupo]")
+    print("Integrantes:")
+    print("- [Integrante 1]")
+    print("- [Integrante 2]")
+    print("- [Integrante 3]")
+    print("- [Integrante 4]\n")
+    
+ 
  
 def menu_principal(usuario_actual):
     while True:
