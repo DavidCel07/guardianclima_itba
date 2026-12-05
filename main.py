@@ -264,7 +264,7 @@ def mostrar_acerca_de():
     print("Se envían los datos meteorológicos de la consulta a una API de IA generativa para obtener el consejo.")
 
     print("\n--- Equipo de desarrollo ---")
-    print("Grupo: [Nombre del Grupo]")
+    print("Grupo: Team Perry")
     print("Integrantes:")
     print("- Celso David Manuel")
     print("- Guerra Julián")
