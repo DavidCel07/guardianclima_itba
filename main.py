@@ -88,7 +88,7 @@ def ver_historial_personal(usuario_actual):
                     if encontradas == 0:
                         print(f"\n--- Historial de {usuario_actual} en {ciudad} ---")
                     encontradas += 1
-                    print(f"{fila['FechaHora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
+                    print(f"{fila['Fecha_Hora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
 
     except FileNotFoundError:
         print("\nTodavía no se registraron consultas.")

@@ -54,7 +54,7 @@ def inicializar_base_datos():
                         (
                             fila["NombreDeUsuario"],
                             fila["Ciudad"],
-                            fila["FechaHora"],
+                            fila["Fecha_Hora"],
                             fila["Temperatura_C"],
                             fila["Condicion_Clima"],
                             fila["Humedad_Porcentaje"],
