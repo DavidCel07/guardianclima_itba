@@ -1,66 +1,83 @@
 import csv
 import pwinput
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 
-RUTA_USUARIOS = Path(__file__).with_name("usuarios_simulados.csv")
-REGLAS_CONTRASENA = (
-    ("tener al menos 8 caracteres", lambda contrasena: len(contrasena) >= 8),
-    ("incluir una letra mayúscula", lambda contrasena: any(c.isupper() for c in contrasena)),
-    ("incluir una letra minúscula", lambda contrasena: any(c.islower() for c in contrasena)),
-    ("incluir un símbolo especial", lambda contrasena: any(c in "!@#$%&*?" for c in contrasena)),
-    ("incluir un número", lambda contrasena: any(c.isdigit() for c in contrasena)),
-)
+RUTA_USUARIOS = "usuarios_simulados.csv"
 
 
-def limpiar_pantalla() -> None:
+def limpiar_pantalla():
     print("\033[2J\033[H", end="")
 
 
-def validar_contrasena(contrasena: str) -> Tuple[bool, List[str]]:
-    """Devuelve si la contraseña cumple las reglas y la lista de reglas incumplidas."""
-    incumplidas = [
-        descripcion
-        for descripcion, regla in REGLAS_CONTRASENA
-        if not regla(contrasena)
-    ]
-    return not incumplidas, incumplidas
+def validar_contrasena(contrasena):
+    incumplidas = []
+    tiene_mayuscula = False
+    tiene_minuscula = False
+    tiene_simbolo = False
+    tiene_numero = False
+
+    for caracter in contrasena:
+        if caracter.isupper():
+            tiene_mayuscula = True
+        if caracter.islower():
+            tiene_minuscula = True
+        if caracter in "!@#$%&*?":
+            tiene_simbolo = True
+        if caracter.isdigit():
+            tiene_numero = True
+
+    if len(contrasena) < 8:
+        incumplidas.append("tener al menos 8 caracteres")
+    if not tiene_mayuscula:
+        incumplidas.append("incluir una letra mayúscula")
+    if not tiene_minuscula:
+        incumplidas.append("incluir una letra minúscula")
+    if not tiene_simbolo:
+        incumplidas.append("incluir un símbolo especial")
+    if not tiene_numero:
+        incumplidas.append("incluir un número")
+
+    return incumplidas
 
 
-def _leer_usuarios(ruta_csv: Path) -> Dict[str, str]:
-    if not ruta_csv.exists() or ruta_csv.stat().st_size == 0:
-        return {}
+def leer_usuarios():
+    usuarios = {}
+    try:
+        with open(RUTA_USUARIOS, "r", newline="", encoding="utf-8") as archivo:
+            lector = csv.DictReader(archivo)
+            for fila in lector:
+                usuarios[fila["username"]] = fila["password_simulada"]
+    except FileNotFoundError:
+        return usuarios
 
-    with ruta_csv.open("r", newline="", encoding="utf-8-sig") as archivo:
-        lector = csv.DictReader(archivo)
-        return {
-            fila["username"]: fila["password_simulada"]
-            for fila in lector
-        }
+    return usuarios
 
 
-def _guardar_usuario(ruta_csv: Path, username: str, contrasena: str) -> None:
-    escribir_encabezado = not ruta_csv.exists() or ruta_csv.stat().st_size == 0
-    with ruta_csv.open("a", newline="", encoding="utf-8") as archivo:
+def guardar_usuario(username, contrasena):
+    usuarios = leer_usuarios()
+    if len(usuarios) == 0:
+        modo = "w"
+    else:
+        modo = "a"
+
+    with open(RUTA_USUARIOS, modo, newline="", encoding="utf-8") as archivo:
         escritor = csv.DictWriter(
             archivo,
             fieldnames=("username", "password_simulada"),
         )
-        if escribir_encabezado:
+        if len(usuarios) == 0:
             escritor.writeheader()
         escritor.writerow(
             {"username": username, "password_simulada": contrasena}
         )
 
 
-def iniciar_sesion(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
-    """Solicita credenciales y permite reintentar o regresar al menú de acceso."""
+def iniciar_sesion():
     while True:
         limpiar_pantalla()
         username = input("Nombre de usuario: ").strip()
         contrasena = pwinput.pwinput("Ingrese su contraseña: ", mask="*")
-        usuarios = _leer_usuarios(ruta_csv)
+        usuarios = leer_usuarios()
 
         if usuarios.get(username) == contrasena:
             print("Inicio de sesión exitoso.")
@@ -78,42 +95,38 @@ def iniciar_sesion(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
             print("Opción inválida. Elige 1 o 2.")
 
 
-def registrar_usuario(ruta_csv: Path = RUTA_USUARIOS) -> str:
-    """Registra un usuario con contraseña validada y lo autentica automáticamente."""
+def registrar_usuario():
     limpiar_pantalla()
     while True:
         username = input("Nuevo nombre de usuario: ").strip()
         if not username:
             print("El nombre de usuario no puede estar vacío.")
             continue
-        if username in _leer_usuarios(ruta_csv):
+        if username in leer_usuarios():
             print("Ese nombre de usuario ya existe. Elige otro.")
             continue
         break
 
     while True:
         contrasena = pwinput.pwinput("Nueva contraseña: ", mask="*")
-        es_valida, incumplidas = validar_contrasena(contrasena)
-        if es_valida:
+        incumplidas = validar_contrasena(contrasena)
+        if len(incumplidas) == 0:
             break
+
+        print("Tu contraseña no cumple con:")
+        for regla in incumplidas:
+            print("- " + regla)
         print(
-            "Tu contraseña no cumple con "
-            + ", ".join(incumplidas)
-            + ". Para hacerla más robusta, usa al menos 8 caracteres e "
-            "incluye mayúsculas, minúsculas, números y símbolos como "
-            "!@#$%&*?."
+            "Para hacerla más robusta, usa al menos 8 caracteres, "
+            "mayúsculas, minúsculas, números y un símbolo como !@#$%&*?."
         )
 
-    _guardar_usuario(ruta_csv, username, contrasena)
+    guardar_usuario(username, contrasena)
     print("Registro exitoso. Has iniciado sesión.")
     return username
 
 
-def menu_acceso(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
-    """Muestra el menú pre-login y devuelve el usuario al entrar al menú principal.
-
-    Devuelve None si la persona decide salir.
-    """
+def menu_acceso():
     while True:
         limpiar_pantalla()
         print("\n=== Menú de acceso ===")
@@ -123,11 +136,11 @@ def menu_acceso(ruta_csv: Path = RUTA_USUARIOS) -> Optional[str]:
         opcion = input("Selecciona una opción: ").strip()
 
         if opcion == "1":
-            username = iniciar_sesion(ruta_csv)
+            username = iniciar_sesion()
             if username is not None:
                 return username
         elif opcion == "2":
-            return registrar_usuario(ruta_csv)
+            return registrar_usuario()
         elif opcion == "3":
             return None
         else:
