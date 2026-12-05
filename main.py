@@ -59,8 +59,6 @@ def consultar_clima(usuario_actual):
         except OSError:
             print("No se pudo guardar el historial.")
 
-
-
 def ver_historial_personal(usuario_actual):
     archivo_csv = "historial_global.csv"
     ciudad = input("Ingresá el nombre de la ciudad que querés consultar: ").strip()
@@ -92,25 +90,37 @@ def ver_historial_personal(usuario_actual):
         print("----------------------------------------------------------")
     
 
-def obtener_consejo_ia(api_key):
-    consultar_clima(usuario_actual)
-    API_KEY = os.getenv("GEMINI_API_KEY")
+def obtener_consejo_ia(usuario_actual):
     """
     Genera un consejo de vestimenta utilizando
     los datos de la última consulta meteorológica.
     """
 
     try:
-        # Leer el último registro del historial
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            print("No se encontró la API Key de Gemini.")
+            return None
+
+        # Consultar el clima y registrar los datos
+        consultar_clima(usuario_actual)
+
+        # Leer el historial meteorológico
         with open("historial_global.csv", "r", newline="", encoding="utf-8") as archivo:
             lector = csv.DictReader(archivo)
             registros = list(lector)
 
-            if not registros:
-                print("No hay consultas meteorológicas registradas.")
-                return
+        # Buscar la última consulta del usuario
+        ultimo_registro = None
 
-            ultimo_registro = registros[-1]
+        for fila in registros:
+            if fila["NombreDeUsuario"] == usuario_actual:
+                ultimo_registro = fila
+
+        if ultimo_registro is None:
+            print("No se encontraron consultas para este usuario.")
+            return None
 
         # Extraer los datos meteorológicos
         temperatura = ultimo_registro["Temperatura_C"]
@@ -122,37 +132,37 @@ def obtener_consejo_ia(api_key):
         cliente = genai.Client(api_key=api_key)
 
         prompt = f"""
-ROL:
-Sos un asistente especializado en meteorología y recomendaciones de vestimenta.
-
-CONTEXTO:
-Tu función es ayudar al usuario a elegir qué ropa utilizar según las condiciones climáticas actuales.
-
-DATOS DE ENTRADA:
-- Temperatura: {temperatura} °C.
-- Condición climática: {condicion_clima}.
-- Viento: {viento} km/h.
-- Humedad: {humedad} %.
-
-INSTRUCCIONES:
-Analizá conjuntamente las variables meteorológicas y recomendá prendas adecuadas.
-Priorizá la comodidad y la practicidad.
-
-PARÁMETROS:
-- Temperatura de generación: 0.2.
-- Top-K: 20.
-- Top-P: 0.8.
-- Aleatoriedad: baja.
-- Longitud máxima: 100 tokens.
-
-RESTRICCIONES:
-- No inventes condiciones meteorológicas.
-- No contradigas los datos recibidos.
-- Evitá explicaciones técnicas.
-
-RESULTADO ESPERADO:
-Un consejo natural, breve y práctico, de 2 a 3 oraciones como máximo.
-"""
+        ROL:
+        Sos un asistente especializado en meteorología y recomendaciones de vestimenta.
+        
+        CONTEXTO:
+        Tu función es ayudar al usuario a elegir qué ropa utilizar según las condiciones climáticas actuales.
+        
+        DATOS DE ENTRADA:
+        - Temperatura: {temperatura} °C.
+        - Condición climática: {condicion_clima}.
+        - Viento: {viento} km/h.
+        - Humedad: {humedad} %.
+        
+        INSTRUCCIONES:
+        Analizá conjuntamente las variables meteorológicas y recomendá prendas adecuadas.
+        Priorizá la comodidad y la practicidad.
+        
+        PARÁMETROS:
+        - Temperatura de generación: 0.2.
+        - Top-K: 20.
+        - Top-P: 0.8.
+        - Aleatoriedad: baja.
+        - Longitud máxima: 100 tokens.
+        
+        RESTRICCIONES:
+        - No inventes condiciones meteorológicas.
+        - No contradigas los datos recibidos.
+        - Evitá explicaciones técnicas.
+        
+        RESULTADO ESPERADO:
+        Un consejo natural, breve y práctico, de 2 a 3 oraciones como máximo.
+        """
 
         respuesta = cliente.models.generate_content(
             model="gemini-3.8-flash",
@@ -171,12 +181,7 @@ Un consejo natural, breve y práctico, de 2 a 3 oraciones como máximo.
     except Exception as e:
         print(f"Error al generar el consejo: {e}")
         return "No se pudo generar un consejo con IA en este momento."
-
-if API_KEY:
-    print(obtener_consejo_ia(API_KEY, 12, "Despejado", 23, 23))
-else:
-    print("No se puede ejecutar: falta configurar la API Key.")
-
+        
 def mostrar_estadisticas_globales():
     archivo_csv = "historial_global.csv"
     
@@ -225,11 +230,6 @@ def mostrar_estadisticas_globales():
     print(f"Total de consultas realizadas: {consultas}")
     print(f"Ciudad más consultada: {ciudad_mas_consultada} ({max_consultas} consultas)")
     print(f"Temperatura promedio registrada: {promedio_temp:.1f} °C")
-
-def obtener_consejo_ia(usuario_actual):
-    print("\nPendiente")
-
-
 
 def mostrar_acerca_de():
     print("\n=== Acerca de GuardianClima ITBA ===")
@@ -298,8 +298,11 @@ def menu_principal(usuario_actual):
 
         elif opcion == "4":
             limpiar_pantalla()
-            obtener_consejo_ia(API_KEY)
-            input("\nPresioná Enter para volver al menú...")
+            consejo = obtener_consejo_ia(usuario_actual)
+            if consejo:
+                print("\nCONSEJO DE VESTIMENTA:")
+                print(consejo)
+                input("\nPresioná Enter para volver al menú...")
 
         elif opcion == "5":
             limpiar_pantalla()
