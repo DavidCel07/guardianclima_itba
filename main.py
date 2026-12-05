@@ -1,9 +1,62 @@
 import csv
-from usuarios import menu_acceso, limpiar_pantalla
-    
-def consultar_clima(usuario_actual):
-    print("\nPendiente")
+import os
+from datetime import datetime
+from pathlib import Path
 
+import requests
+from dotenv import load_dotenv
+
+from usuarios import menu_acceso, limpiar_pantalla
+
+load_dotenv(Path(__file__).with_name(".env"), override=True)
+    
+def obtener_clima_ciudad_owm(ciudad, api_key):
+    base_url = "https://api.openweathermap.org/data/2.5/weather"
+    parametros = {"q": ciudad, "appid": api_key, "units": "metric", "lang": "es"}
+    try:
+        respuesta = requests.get(base_url, params=parametros, timeout=10)
+        respuesta.raise_for_status()
+        return respuesta.json()
+    except requests.exceptions.HTTPError:
+        if respuesta.status_code == 401:
+            print("Error de autenticación OWM: API Key inválida o aún no activada.")
+        elif respuesta.status_code == 404:
+            print(f"Error OWM: Ciudad '{ciudad}' no encontrada.")
+        else:
+            print(f"Error HTTP OWM: {respuesta.status_code}")
+    except requests.exceptions.RequestException:
+        print("Error de conexión OWM.")
+    return None
+
+
+def consultar_clima(usuario_actual):
+    ciudad = input("Ciudad: ").strip()
+    datos = obtener_clima_ciudad_owm(ciudad, os.getenv("OPENWEATHER_API_KEY"))
+
+    if datos:
+        temperatura = datos["main"]["temp"]
+        descripcion = datos["weather"][0]["description"]
+        humedad = datos["main"]["humidity"]
+        viento = round(datos["wind"]["speed"] * 3.6, 1)
+        fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        print(f"\n{datos['name']}: {temperatura} °C, {descripcion}")
+        print(f"Sensación térmica: {datos['main']['feels_like']} °C")
+        print(f"Humedad: {humedad} % - Viento: {viento} km/h")
+
+        nuevo = not os.path.exists("historial_global.csv")
+        try:
+            with open("historial_global.csv", "a", newline="") as archivo:
+                escritor = csv.writer(archivo)
+                if nuevo:
+                    escritor.writerow(["NombreDeUsuario", "Ciudad", "FechaHora",
+                                       "Temperatura_C", "Condicion_Clima",
+                                       "Humedad_Porcentaje", "Viento_kmh"])
+                escritor.writerow([usuario_actual, datos["name"], fecha,
+                                   temperatura, descripcion, humedad, viento])
+            print("Consulta guardada.")
+        except OSError:
+            print("No se pudo guardar el historial.")
 
 def ver_historial_personal(usuario_actual):
     archivo_csv = "historial_global.csv"
