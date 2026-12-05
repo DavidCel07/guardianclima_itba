@@ -176,10 +176,10 @@ def mostrar_acerca_de():
     print("\n--- Equipo de desarrollo ---")
     print("Grupo: [Nombre del Grupo]")
     print("Integrantes:")
-    print("- [Integrante 1]")
-    print("- [Integrante 2]")
-    print("- [Integrante 3]")
-    print("- [Integrante 4]\n")
+    print("- Celso David Manuel")
+    print("- Guerra Julián")
+    print("- Romero Dominguez Braulio Emilio")
+    print("- Villegas Gonzalez Alejandro Daniel\n")
     
  
  
