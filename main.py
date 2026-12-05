@@ -6,7 +6,35 @@ def consultar_clima(usuario_actual):
 
 
 def ver_historial_personal(usuario_actual):
-    print("\nPendiente")
+    archivo_csv = "historial_global.csv"
+    ciudad = input("Ingresá el nombre de la ciudad que querés consultar: ").strip()
+
+    if ciudad == "":
+        print("\nNo ingresaste ninguna ciudad.")
+        return
+
+    encontradas = 0
+
+    try:
+        with open(archivo_csv, "r", newline="") as archivo:
+            lector = csv.DictReader(archivo)
+
+            for fila in lector:
+                if fila["NombreDeUsuario"] == usuario_actual and fila["Ciudad"].lower() == ciudad.lower():
+                    if encontradas == 0:
+                        print(f"\n--- Historial de {usuario_actual} en {ciudad} ---")
+                    encontradas += 1
+                    print(f"{fila['Fecha_Hora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
+
+    except FileNotFoundError:
+        print("\nTodavía no se registraron consultas.")
+        return
+
+    if encontradas == 0:
+        print(f"\nNo se encontraron consultas de '{usuario_actual}' para '{ciudad}'.")
+    else:
+        print("----------------------------------------------------------")
+    
 
 
 def mostrar_estadisticas_globales():
