@@ -4,4 +4,4 @@ historial_global.csv
 guardianclima.db
 __pycache__/
 .vscode/
-.venv
+.venv/
