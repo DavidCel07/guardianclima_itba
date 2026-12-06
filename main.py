@@ -7,6 +7,7 @@ from google import genai
 import requests
 from dotenv import load_dotenv
 
+from base_datos import guardar_consulta_en_base, inicializar_base_datos
 from usuarios import menu_acceso, limpiar_pantalla
 
 load_dotenv(Path(__file__).with_name(".env"), override=True)
@@ -51,16 +52,23 @@ def consultar_clima(usuario_actual):
             with open("historial_global.csv", "a", newline="") as archivo:
                 escritor = csv.writer(archivo)
                 if nuevo:
-                    escritor.writerow(["NombreDeUsuario", "Ciudad", "FechaHora",
+                    escritor.writerow(["NombreDeUsuario", "Ciudad", "Fecha_Hora",
                                        "Temperatura_C", "Condicion_Clima",
                                        "Humedad_Porcentaje", "Viento_kmh"])
                 escritor.writerow([usuario_actual, datos["name"], fecha,
                                    temperatura, descripcion, humedad, viento])
+            guardar_consulta_en_base(
+                usuario_actual,
+                datos["name"],
+                fecha,
+                temperatura,
+                descripcion,
+                humedad,
+                viento,
+            )
             print("Consulta guardada.")
         except OSError:
             print("No se pudo guardar el historial.")
-
-
 
 def ver_historial_personal(usuario_actual):
     archivo_csv = "historial_global.csv"
@@ -81,7 +89,7 @@ def ver_historial_personal(usuario_actual):
                     if encontradas == 0:
                         print(f"\n--- Historial de {usuario_actual} en {ciudad} ---")
                     encontradas += 1
-                    print(f"{fila['FechaHora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
+                    print(f"{fila['Fecha_Hora']} | Temp: {fila['Temperatura_C']}°C | Clima: {fila['Condicion_Clima']} | Humedad: {fila['Humedad_Porcentaje']}% | Viento: {fila['Viento_kmh']} km/h")
 
     except FileNotFoundError:
         print("\nTodavía no se registraron consultas.")
@@ -93,7 +101,98 @@ def ver_historial_personal(usuario_actual):
         print("----------------------------------------------------------")
     
 
+def obtener_consejo_ia(usuario_actual):
+    """
+    Genera un consejo de vestimenta utilizando
+    los datos de la última consulta meteorológica.
+    """
 
+    try:
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            print("No se encontró la API Key de Gemini.")
+            return None
+
+        # Consultar el clima y registrar los datos
+        consultar_clima(usuario_actual)
+
+        # Leer el historial meteorológico
+        with open("historial_global.csv", "r", newline="", encoding="utf-8") as archivo:
+            lector = csv.DictReader(archivo)
+            registros = list(lector)
+
+        # Buscar la última consulta del usuario
+        ultimo_registro = None
+
+        for fila in registros:
+            if fila["NombreDeUsuario"] == usuario_actual:
+                ultimo_registro = fila
+
+        if ultimo_registro is None:
+            print("No se encontraron consultas para este usuario.")
+            return None
+
+        # Extraer los datos meteorológicos
+        temperatura = ultimo_registro["Temperatura_C"]
+        condicion_clima = ultimo_registro["Condicion_Clima"]
+        humedad = ultimo_registro["Humedad_Porcentaje"]
+        viento = ultimo_registro["Viento_kmh"]
+
+        # Crear el cliente de Gemini
+        cliente = genai.Client(api_key=api_key)
+
+        prompt = f"""
+        ROL:
+        Sos un asistente especializado en meteorología y recomendaciones de vestimenta.
+        
+        CONTEXTO:
+        Tu función es ayudar al usuario a elegir qué ropa utilizar según las condiciones climáticas actuales.
+        
+        DATOS DE ENTRADA:
+        - Temperatura: {temperatura} °C.
+        - Condición climática: {condicion_clima}.
+        - Viento: {viento} km/h.
+        - Humedad: {humedad} %.
+        
+        INSTRUCCIONES:
+        Analizá conjuntamente las variables meteorológicas y recomendá prendas adecuadas.
+        Priorizá la comodidad y la practicidad.
+        
+        PARÁMETROS:
+        - Temperatura de generación: 0.2.
+        - Top-K: 20.
+        - Top-P: 0.8.
+        - Aleatoriedad: baja.
+        - Longitud máxima: 100 tokens.
+        
+        RESTRICCIONES:
+        - No inventes condiciones meteorológicas.
+        - No contradigas los datos recibidos.
+        - Evitá explicaciones técnicas.
+        
+        RESULTADO ESPERADO:
+        Un consejo natural, breve y práctico, de 2 a 3 oraciones como máximo.
+        """
+
+        respuesta = cliente.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=prompt
+        )
+
+        if respuesta.text:
+            return respuesta.text
+
+        return "La IA no generó una respuesta."
+
+    except FileNotFoundError:
+        print("No se encontró el historial meteorológico.")
+        return None
+
+    except Exception as e:
+        print(f"Error al generar el consejo: {e}")
+        return "No se pudo generar un consejo con IA en este momento."
+        
 def mostrar_estadisticas_globales():
     archivo_csv = "historial_global.csv"
     
@@ -325,6 +424,7 @@ def menu_principal(usuario_actual):
 
 
 def iniciar_app():
+    inicializar_base_datos()
     while True:
         usuario_logueado = menu_acceso()
 

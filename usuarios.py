@@ -1,6 +1,8 @@
 import csv
 import pwinput
 
+from base_datos import guardar_usuario_en_base
+
 
 RUTA_USUARIOS = "usuarios_simulados.csv"
 
@@ -70,6 +72,7 @@ def guardar_usuario(username, contrasena):
         escritor.writerow(
             {"username": username, "password_simulada": contrasena}
         )
+    guardar_usuario_en_base(username, contrasena)
 
 
 def iniciar_sesion():
