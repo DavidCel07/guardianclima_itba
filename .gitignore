@@ -1,6 +1,7 @@
 .env
 usuarios_simulados.csv
 historial_global.csv
+guardianclima.db
 __pycache__/
 .vscode/
-guardianclima.db
+.venv

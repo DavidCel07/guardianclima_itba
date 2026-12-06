@@ -87,7 +87,7 @@ source .venv/bin/activate
 ### 3. Instalar las dependencias
 
 ``` bash
-pip install requests google-genai python-dotenv
+pip install requests google-genai python-dotenv pwinput
 ```
 
 ## Configuración de las API Keys
