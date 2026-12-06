@@ -211,5 +211,3 @@ válidas y que el entorno tenga conexión a Internet.
 -   Villegas Gonzalez Alejandro Daniel
 
 ------------------------------------------------------------------------
-
-Proyecto académico desarrollado con Python.
