@@ -3,6 +3,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 from google import genai
+
 import requests
 from dotenv import load_dotenv
 
@@ -241,6 +242,100 @@ def mostrar_estadisticas_globales():
     print(f"Ciudad más consultada: {ciudad_mas_consultada} ({max_consultas} consultas)")
     print(f"Temperatura promedio registrada: {promedio_temp:.1f} °C")
 
+def obtener_consejo_ia(usuario_actual):
+    """
+    Genera un consejo de vestimenta utilizando
+    los datos de la última consulta meteorológica.
+    """
+
+    try:
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            print("No se encontró la API Key de Gemini.")
+            return None
+
+        # Consultar el clima y registrar los datos
+        consultar_clima(usuario_actual)
+
+        # Leer el historial meteorológico
+        with open("historial_global.csv", "r", newline="") as archivo:
+            lector = csv.DictReader(archivo)
+            registros = list(lector)
+
+        # Buscar la última consulta del usuario
+        ultimo_registro = None
+
+        for fila in registros:
+            if fila["NombreDeUsuario"] == usuario_actual:
+                ultimo_registro = fila
+
+        if ultimo_registro is None:
+            print("No se encontraron consultas para este usuario.")
+            return None
+
+        # Extraer los datos meteorológicos
+        temperatura = ultimo_registro["Temperatura_C"]
+        condicion_clima = ultimo_registro["Condicion_Clima"]
+        humedad = ultimo_registro["Humedad_Porcentaje"]
+        viento = ultimo_registro["Viento_kmh"]
+
+        # Crear el cliente de Gemini
+        cliente = genai.Client(api_key=api_key)
+
+        prompt = f"""
+        ROL:
+        Sos un asistente especializado en meteorología y recomendaciones de vestimenta.
+        
+        CONTEXTO:
+        Tu función es ayudar al usuario a elegir qué ropa utilizar según las condiciones climáticas actuales.
+        
+        DATOS DE ENTRADA:
+        - Temperatura: {temperatura} °C.
+        - Condición climática: {condicion_clima}.
+        - Viento: {viento} km/h.
+        - Humedad: {humedad} %.
+        
+        INSTRUCCIONES:
+        Analizá conjuntamente las variables meteorológicas y recomendá prendas adecuadas.
+        Priorizá la comodidad y la practicidad.
+        
+        PARÁMETROS:
+        - Temperatura de generación: 0.2.
+        - Top-K: 20.
+        - Top-P: 0.8.
+        - Aleatoriedad: baja.
+        - Longitud máxima: 100 tokens.
+        
+        RESTRICCIONES:
+        - No inventes condiciones meteorológicas.
+        - No contradigas los datos recibidos.
+        - Evitá explicaciones técnicas.
+        
+        RESULTADO ESPERADO:
+        Un consejo natural, breve y práctico, de 2 a 3 oraciones como máximo.
+        """
+
+        respuesta = cliente.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=prompt
+        )
+
+        if respuesta.text:
+            return respuesta.text
+
+        return "La IA no generó una respuesta."
+
+    except FileNotFoundError:
+        print("No se encontró el historial meteorológico.")
+        return None
+
+    except Exception as e:
+        print(f"Error al generar el consejo: {e}")
+        return "No se pudo generar un consejo con IA en este momento."
+        
+        
+
 def mostrar_acerca_de():
     print("\n=== Acerca de GuardianClima ITBA ===")
     print("GuardianClima ITBA es una aplicación de consola desarrollada en Python para consultar el clima en tiempo real, llevar un registro histórico de búsquedas, analizar estadísticas globales de uso y recibir recomendaciones de vestimenta personalizadas mediante Inteligencia Artificial.")
@@ -268,7 +363,7 @@ def mostrar_acerca_de():
     print("Se envían los datos meteorológicos de la consulta a una API de IA generativa para obtener el consejo.")
 
     print("\n--- Equipo de desarrollo ---")
-    print("Grupo: [Nombre del Grupo]")
+    print("Grupo: Team Perry")
     print("Integrantes:")
     print("- Celso David Manuel")
     print("- Guerra Julián")
@@ -312,7 +407,7 @@ def menu_principal(usuario_actual):
             if consejo:
                 print("\nCONSEJO DE VESTIMENTA:")
                 print(consejo)
-                input("\nPresioná Enter para volver al menú...")
+            input("\nPresioná Enter para volver al menú...")
 
         elif opcion == "5":
             limpiar_pantalla()
