@@ -64,14 +64,11 @@ disponibles para que los imports funcionen.
 ### 1. Clonar el repositorio
 
 ``` bash
-git clone URL_DEL_REPOSITORIO
-cd NOMBRE_DEL_REPOSITORIO
+git clone https://github.com/DavidCel07/guardianclima_itba
+cd guardianclima_itba
 ```
 
-Reemplazá `URL_DEL_REPOSITORIO` y `NOMBRE_DEL_REPOSITORIO` por los datos
-reales del repositorio.
-
-### 2. Crear y activar un entorno virtual (opcional, recomendado)
+### 2. Crear y activar un entorno virtual
 
 En Windows PowerShell:
 
@@ -125,11 +122,6 @@ como secretos del repositorio:
 6.  Reiniciar el Codespace para que las variables estén disponibles en
     el entorno.
 
-El código también carga un archivo `.env` si existe. En la versión
-actual se utiliza `override=True`, por lo que los valores del archivo
-`.env` pueden sobrescribir variables de entorno ya existentes. Si se
-utilizan secretos de Codespaces y no se necesita un `.env`, conviene
-cambiarlo a `override=False`.
 
 **Seguridad:** nunca publiques las claves API ni subas el archivo `.env`
 al repositorio. Agregá estas entradas a `.gitignore`:
@@ -211,7 +203,7 @@ válidas y que el entorno tenga conexión a Internet.
 
 ## Equipo de desarrollo
 
-**GuardianClima ITBA**
+**Team Perry**
 
 -   Celso David Manuel
 -   Guerra Julián
@@ -219,3 +211,5 @@ válidas y que el entorno tenga conexión a Internet.
 -   Villegas Gonzalez Alejandro Daniel
 
 ------------------------------------------------------------------------
+
+Proyecto académico desarrollado con Python.
